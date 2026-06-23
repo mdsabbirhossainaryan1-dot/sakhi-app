@@ -52,9 +52,7 @@ export default function HomePage() {
       <section className="hero landingHero">
         <div className="card heroCard colorfulCard">
           <div className="heartBadge">💞 Shakhi Couple Task</div>
-          <h1 className="h1">ভালোবাসার Task, একসাথে Success</h1>
           <p className="muted bigText">
-            Husband আর Wife দুইজনের জন্য private task, public task, chat, profile, medical report আর love dashboard.
           </p>
           <div className="miniGrid">
             <div><b>Private Task</b><span>শুধু তোমরা দুইজন</span></div>
