@@ -91,6 +91,14 @@ struct UserCountRow {
     count: i64,
 }
 
+// Public success row for each person.
+#[derive(Debug, Deserialize, Serialize)]
+struct UserSuccessRow {
+    role: String,
+    total: i64,
+    completed: i64,
+}
+
 // Task row returned to frontend.
 #[derive(Debug, Deserialize, Serialize)]
 struct TaskRow {
@@ -457,8 +465,29 @@ async fn public_stats(env: Env) -> Result<Response> {
     let total = first_count(&database, "SELECT COUNT(*) AS count FROM tasks", vec![]).await?;
     let completed = first_count(&database, "SELECT COUNT(*) AS count FROM tasks WHERE status='completed'", vec![]).await?;
     let success = if total <= 0 { 0 } else { ((completed as f64 / total as f64) * 100.0).ceil() as i64 };
+
+    let success_rows = database
+        .prepare(
+            "SELECT users.role AS role,
+                    COUNT(tasks.id) AS total,
+                    SUM(CASE WHEN tasks.status='completed' THEN 1 ELSE 0 END) AS completed
+             FROM users
+             LEFT JOIN tasks ON tasks.assigned_to = users.id
+             GROUP BY users.id, users.role",
+        )
+        .all()
+        .await?
+        .results::<UserSuccessRow>()?;
+    let husband_total = success_rows.iter().find(|r| r.role == "husband").map(|r| r.total).unwrap_or(0);
+    let wife_total = success_rows.iter().find(|r| r.role == "wife").map(|r| r.total).unwrap_or(0);
+    let husband_completed = success_rows.iter().find(|r| r.role == "husband").map(|r| r.completed).unwrap_or(0);
+    let wife_completed = success_rows.iter().find(|r| r.role == "wife").map(|r| r.completed).unwrap_or(0);
+    let husband_success = if husband_total <= 0 { 0 } else { ((husband_completed as f64 / husband_total as f64) * 100.0).ceil() as i64 }.min(100);
+    let wife_success = if wife_total <= 0 { 0 } else { ((wife_completed as f64 / wife_total as f64) * 100.0).ceil() as i64 }.min(100);
+
     json_ok(json!({
         "love": {"husband": husband_love, "wife": wife_love, "husband_completed_30_days": husband_count, "wife_completed_30_days": wife_count},
+        "success": {"husband": husband_success, "wife": wife_success, "husband_total": husband_total, "wife_total": wife_total, "husband_completed": husband_completed, "wife_completed": wife_completed},
         "success_percent": success.min(100),
         "total_tasks": total,
         "completed_tasks": completed

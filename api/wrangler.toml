@@ -20,11 +20,11 @@ routes = [
 
 # === D1 MARK ===
 # Run: npx wrangler d1 create shakhi-db
-# Then replace YOUR_D1_DATABASE_ID_HERE with the database_id from Cloudflare.
+# Then replace 79fe7989-7315-47fe-8197-712934072cd4 with the database_id from Cloudflare.
 [[d1_databases]]
 binding = "DB"
 database_name = "shakhi-db"
-database_id = "YOUR_D1_DATABASE_ID_HERE"
+database_id = "79fe7989-7315-47fe-8197-712934072cd4"
 
 # === R2 PUBLIC BUCKET MARK ===
 # Run: npx wrangler r2 bucket create shakhi-public
