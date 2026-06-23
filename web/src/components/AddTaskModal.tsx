@@ -1,44 +1,85 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { apiFetch } from '../lib/api';
+import { useState } from "react";
+import { apiFetch, uploadFile } from "../lib/api";
+import type { User } from "../lib/types";
 
-export default function AddTaskModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [visibility, setVisibility] = useState<'private' | 'public'>('private');
+type Props = {
+  user: User;
+  onClose: () => void;
+  onSaved: () => void;
+};
+
+export default function AddTaskModal({ user, onClose, onSaved }: Props) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [visibility, setVisibility] = useState<"private" | "public">("private");
+  const [image, setImage] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function submit() {
+  const privateText =
+    user.role === "wife"
+      ? "Private — শুধু Mr Husband Md Sabbir দেখবে"
+      : "Private — শুধু Madam Wife Suraiya দেখবে";
+
+  function chooseImage(file?: File) {
+    if (!file) return;
+    setImage(file);
+    setPreview(URL.createObjectURL(file));
+  }
+
+  async function saveTask(e: React.FormEvent) {
+    e.preventDefault();
     setLoading(true);
     try {
-      await apiFetch('/tasks', { method: 'POST', body: JSON.stringify({ title, description, visibility }) });
-      onDone();
+      const created = await apiFetch<{ ok: boolean; task_id: string }>("/tasks", {
+        method: "POST",
+        body: JSON.stringify({ title, description, visibility }),
+      });
+
+      if (image) {
+        const form = new FormData();
+        form.append("task_id", created.task_id);
+        form.append("file", image);
+        await uploadFile("/files/task-image", form);
+      }
+
+      onSaved();
       onClose();
-    } catch (e: any) {
-      alert(e.message);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Task save failed");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="modalBack">
-      <div className="modal">
-        <div className="titleRow">
-          <h2>নতুন Task Add</h2>
-          <button className="btn secondary small" onClick={onClose}>Close</button>
+    <div className="modal-backdrop">
+      <form className="task-modal" onSubmit={saveTask}>
+        <div className="modal-head">
+          <h2>New Task</h2>
+          <button type="button" onClick={onClose}>✕</button>
         </div>
-        <div className="form">
-          <input className="input" placeholder="Task title" value={title} onChange={e => setTitle(e.target.value)} />
-          <textarea placeholder="Task details" value={description} onChange={e => setDescription(e.target.value)} />
-          <select value={visibility} onChange={e => setVisibility(e.target.value as any)}>
-            <option value="private">Private - শুধু Husband/Wife দেখবে</option>
-            <option value="public">Public - website landing page-এ দেখাবে</option>
-          </select>
-          <button className="btn" disabled={loading} onClick={submit}>{loading ? 'Saving...' : 'Task Save'}</button>
+        <label>
+          Task title
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required />
+        </label>
+        <label>
+          Task details
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
+        </label>
+        <div className="visibility-grid">
+          <button type="button" className={visibility === "private" ? "choice active" : "choice"} onClick={() => setVisibility("private")}>{privateText}</button>
+          <button type="button" className={visibility === "public" ? "choice active" : "choice"} onClick={() => setVisibility("public")}>Public — All visitor দেখতে পারবে</button>
         </div>
-      </div>
+        <label>
+          Task image
+          <input type="file" accept="image/*" onChange={(e) => chooseImage(e.target.files?.[0])} />
+        </label>
+        {preview ? <img className="image-preview" src={preview} alt="Task preview" /> : null}
+        <button className="primary-wide" type="submit" disabled={loading}>{loading ? "Saving..." : "Add Task"}</button>
+      </form>
     </div>
   );
 }

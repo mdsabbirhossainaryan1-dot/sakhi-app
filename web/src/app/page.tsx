@@ -1,111 +1,117 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { apiFetch } from '../lib/api';
-import type { Task } from '../lib/types';
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 
-type PublicStats = {
-  love?: {
-    husband?: number;
-    wife?: number;
-    husband_completed_30_days?: number;
-    wife_completed_30_days?: number;
-  };
-  success?: {
-    husband?: number;
-    wife?: number;
-    husband_total?: number;
-    wife_total?: number;
-    husband_completed?: number;
-    wife_completed?: number;
-  };
-  success_percent?: number;
-  total_tasks?: number;
-  completed_tasks?: number;
+type TaskStatus = "pending" | "requested" | "completed" | "cancelled";
+type TaskVisibility = "private" | "public";
+
+type Task = {
+  id: string;
+  title: string;
+  description: string;
+  visibility: TaskVisibility;
+  status: TaskStatus;
+  creatorEmail: string;
+  creatorName: string;
+  assignedEmail: string;
+  assignedName: string;
+  createdAt: string;
+  completedAt?: string;
+  imageData?: string;
 };
 
+const SABBIR_EMAIL = "Sabbir@sabbirsuraiya.xyz";
+const SURAIYA_EMAIL = "Suraiya@sabbirsuraiya.xyz";
+
+function getTasks(): Task[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return JSON.parse(localStorage.getItem("shakhi_tasks") || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function ceilPercent(value: number) {
+  return Math.min(100, Math.ceil(value));
+}
+
 export default function HomePage() {
-  const [stats, setStats] = useState<PublicStats>({});
   const [tasks, setTasks] = useState<Task[]>([]);
 
   useEffect(() => {
-    apiFetch<PublicStats>('/public/stats').then(setStats).catch(() => setStats({}));
-    apiFetch<{ tasks: Task[] }>('/public/tasks').then(d => setTasks(d.tasks || [])).catch(() => setTasks([]));
+    setTasks(getTasks());
   }, []);
 
-  const sabbirLove = stats?.love?.husband ?? 0;
-  const suraiyaLove = stats?.love?.wife ?? 0;
-  const sabbirSuccess = stats?.success?.husband ?? 0;
-  const suraiyaSuccess = stats?.success?.wife ?? 0;
+  const stats = useMemo(() => {
+    const now = Date.now();
+    const last30 = tasks.filter((t) => now - new Date(t.completedAt || t.createdAt).getTime() <= 30 * 24 * 60 * 60 * 1000);
+
+    const sabbirCompleted30 = last30.filter((t) => t.assignedEmail === SABBIR_EMAIL && t.status === "completed").length;
+    const suraiyaCompleted30 = last30.filter((t) => t.assignedEmail === SURAIYA_EMAIL && t.status === "completed").length;
+
+    const highest = Math.max(sabbirCompleted30, suraiyaCompleted30);
+    const divider = highest + 1 || 1;
+    const perPoint = 100 / divider;
+
+    const sabbirTotal = tasks.filter((t) => t.assignedEmail === SABBIR_EMAIL).length;
+    const suraiyaTotal = tasks.filter((t) => t.assignedEmail === SURAIYA_EMAIL).length;
+    const sabbirDone = tasks.filter((t) => t.assignedEmail === SABBIR_EMAIL && t.status === "completed").length;
+    const suraiyaDone = tasks.filter((t) => t.assignedEmail === SURAIYA_EMAIL && t.status === "completed").length;
+
+    return {
+      sabbirLove: ceilPercent(sabbirCompleted30 * perPoint),
+      suraiyaLove: ceilPercent(suraiyaCompleted30 * perPoint),
+      sabbirSuccess: sabbirTotal ? ceilPercent((sabbirDone / sabbirTotal) * 100) : 0,
+      suraiyaSuccess: suraiyaTotal ? ceilPercent((suraiyaDone / suraiyaTotal) * 100) : 0,
+    };
+  }, [tasks]);
+
+  const publicTasks = tasks.filter((t) => t.visibility === "public").slice(0, 12);
 
   return (
-    <main className="container publicPage">
-      <div className="nav publicNav">
-        <Link className="logo" href="/">Sha<span>khi</span></Link>
-        <div className="actions navActions">
-          <Link className="btn secondary small" href="/dashboard">Dashboard Preview</Link>
-          <Link className="btn small" href="/login">Login</Link>
+    <main className="public-shell">
+      <header className="public-header">
+        <div>
+          <p className="brand-kicker">💞 Shakhi</p>
+          <h1 className="public-title">Sabbir & Suraiya</h1>
         </div>
-      </div>
+        <Link href="/login" className="soft-btn">Login</Link>
+      </header>
 
-      <section className="hero landingHero">
-        <div className="card heroCard colorfulCard">
-          <div className="heartBadge">💞 Shakhi Couple Task</div>
-          <p className="muted bigText">
-          </p>
-          <div className="miniGrid">
-            <div><b>Private Task</b><span>শুধু তোমরা দুইজন</span></div>
-            <div><b>Public Task</b><span>Website visitor দেখতে পারবে</span></div>
-            <div><b>Live Chat</b><span>Polling chat update</span></div>
-            <div><b>Medical Profile</b><span>Partner profile থেকে দেখা যাবে</span></div>
-          </div>
+      <section className="couple-score">
+        <div className="score-card sabbir-card">
+          <span>Sabbir</span>
+          <strong>{stats.sabbirLove}%</strong>
+          <small>Love Score</small>
+          <div className="progress"><i style={{ width: `${stats.sabbirLove}%` }} /></div>
+          <p>Success Rate: {stats.sabbirSuccess}%</p>
         </div>
 
-        <div className="card scoreCard">
-          <h2 className="sectionTitle">Love %</h2>
-          <div className="percentRow">
-            <Score name="Sabbir" value={sabbirLove} note={`${stats?.love?.husband_completed_30_days ?? 0} completed / 30 days`} />
-            <Score name="Suraiya" value={suraiyaLove} note={`${stats?.love?.wife_completed_30_days ?? 0} completed / 30 days`} />
-          </div>
+        <div className="score-heart">❤</div>
 
-          <h2 className="sectionTitle successTitle">Success Rate</h2>
-          <div className="percentRow">
-            <Score name="Sabbir" value={sabbirSuccess} note={`${stats?.success?.husband_completed ?? 0}/${stats?.success?.husband_total ?? 0} task`} color="green" />
-            <Score name="Suraiya" value={suraiyaSuccess} note={`${stats?.success?.wife_completed ?? 0}/${stats?.success?.wife_total ?? 0} task`} color="green" />
-          </div>
+        <div className="score-card suraiya-card">
+          <span>Suraiya</span>
+          <strong>{stats.suraiyaLove}%</strong>
+          <small>Love Score</small>
+          <div className="progress"><i style={{ width: `${stats.suraiyaLove}%` }} /></div>
+          <p>Success Rate: {stats.suraiyaSuccess}%</p>
         </div>
       </section>
 
-      <section className="card publicTasksCard">
-        <div className="titleRow compactTitle">
-          <div>
-            <h2>Public Task</h2>
-            <p className="muted">Public করা task গুলো এখানে দেখা যাবে।</p>
-          </div>
-          <Link className="btn secondary small" href="/login">Login</Link>
-        </div>
-        <div className="taskList">
-          {tasks.length ? tasks.map(t => (
-            <div className="task publicTask" key={t.id}>
-              <span className="pill">{t.status}</span>
-              <h3>{t.title}</h3>
-              <p>{t.description}</p>
-              <small>From {t.creator_name} → {t.assigned_name}</small>
+      <section className="public-task-grid">
+        {publicTasks.map((task) => (
+          <article className="public-task-card" key={task.id}>
+            {task.imageData ? <img src={task.imageData} alt={task.title} /> : null}
+            <div>
+              <b>{task.title}</b>
+              {task.description ? <p>{task.description}</p> : null}
+              <small>{task.creatorName} → {task.assignedName}</small>
             </div>
-          )) : <p className="muted">এখনো public task নাই। Backend deploy হলে real task এখানে আসবে।</p>}
-        </div>
+          </article>
+        ))}
       </section>
     </main>
-  );
-}
-
-function Score({ name, value, note, color = 'pink' }: { name: string; value: number; note: string; color?: 'pink' | 'green' }) {
-  return (
-    <div className={`percentBox ${color === 'green' ? 'successBox' : ''}`}>
-      <div className="percentTop"><b>{name}</b><span>{value}%</span></div>
-      <div className="bar"><i style={{ width: `${Math.min(100, Math.max(0, value))}%` }} /></div>
-      <small>{note}</small>
-    </div>
   );
 }

@@ -1,9 +1,5 @@
--- Shakhi D1 initial database schema.
--- D1 uses SQLite SQL, so this file is SQLite style, not PostgreSQL.
-
 PRAGMA foreign_keys = ON;
 
--- Users table keeps only two fixed accounts: Husband and Wife.
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
@@ -14,7 +10,6 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Sessions table stores login tokens for 30 days.
 CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
@@ -23,7 +18,6 @@ CREATE TABLE IF NOT EXISTS sessions (
   FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
--- Tasks table stores every private/public task.
 CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY,
   creator_id TEXT NOT NULL,
@@ -41,7 +35,6 @@ CREATE TABLE IF NOT EXISTS tasks (
   FOREIGN KEY (cancelled_by) REFERENCES users(id)
 );
 
--- Task image table stores R2 public file URL for task image.
 CREATE TABLE IF NOT EXISTS task_images (
   id TEXT PRIMARY KEY,
   task_id TEXT NOT NULL,
@@ -51,7 +44,6 @@ CREATE TABLE IF NOT EXISTS task_images (
   FOREIGN KEY (task_id) REFERENCES tasks(id)
 );
 
--- Chat message table stores live-polling chat history.
 CREATE TABLE IF NOT EXISTS chat_messages (
   id TEXT PRIMARY KEY,
   sender_id TEXT NOT NULL,
@@ -60,7 +52,6 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   FOREIGN KEY (sender_id) REFERENCES users(id)
 );
 
--- Notifications table stores task complete request notification.
 CREATE TABLE IF NOT EXISTS notifications (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
@@ -73,7 +64,6 @@ CREATE TABLE IF NOT EXISTS notifications (
   FOREIGN KEY (task_id) REFERENCES tasks(id)
 );
 
--- Profiles table stores CV-type personal information.
 CREATE TABLE IF NOT EXISTS profiles (
   user_id TEXT PRIMARY KEY,
   full_name TEXT NOT NULL DEFAULT '',
@@ -91,7 +81,6 @@ CREATE TABLE IF NOT EXISTS profiles (
   FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
--- Profile files table stores medical report/CV file metadata.
 CREATE TABLE IF NOT EXISTS profile_files (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
@@ -102,26 +91,36 @@ CREATE TABLE IF NOT EXISTS profile_files (
   FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
--- Indexes keep dashboard count/filter query fast.
+CREATE TABLE IF NOT EXISTS profile_entries (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  entry_type TEXT NOT NULL CHECK (entry_type IN ('text','image')),
+  text_content TEXT NOT NULL DEFAULT '',
+  file_name TEXT NOT NULL DEFAULT '',
+  file_url TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_tasks_creator ON tasks(creator_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_assigned ON tasks(assigned_to);
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 CREATE INDEX IF NOT EXISTS idx_tasks_visibility ON tasks(visibility);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_hidden);
 CREATE INDEX IF NOT EXISTS idx_chat_created ON chat_messages(created_at);
+CREATE INDEX IF NOT EXISTS idx_profile_entries_user ON profile_entries(user_id, created_at);
 
--- Seed fixed husband account.
 INSERT OR IGNORE INTO users (id, email, name, role, password_hash)
-VALUES ('u_husband', 'Sabbir@sabbirsuraiya.xyz', 'Sabbir', 'husband', '21a0211ad1cd4ad9dba23f725a7ed2f99e22d0db16684a3c3440cbfbff89de04');
+VALUES ('u_husband', 'Sabbir@sabbirsuraiya.xyz', 'Md Sabbir', 'husband', '21a0211ad1cd4ad9dba23f725a7ed2f99e22d0db16684a3c3440cbfbff89de04');
 
--- Seed fixed wife account.
 INSERT OR IGNORE INTO users (id, email, name, role, password_hash)
 VALUES ('u_wife', 'Suraiya@sabbirsuraiya.xyz', 'Suraiya', 'wife', '21a0211ad1cd4ad9dba23f725a7ed2f99e22d0db16684a3c3440cbfbff89de04');
 
--- Seed husband profile.
-INSERT OR IGNORE INTO profiles (user_id, full_name)
-VALUES ('u_husband', 'Sabbir');
+UPDATE users SET name='Md Sabbir' WHERE id='u_husband';
+UPDATE users SET name='Suraiya' WHERE id='u_wife';
 
--- Seed wife profile.
-INSERT OR IGNORE INTO profiles (user_id, full_name)
-VALUES ('u_wife', 'Suraiya');
+INSERT OR IGNORE INTO profiles (user_id, full_name) VALUES ('u_husband', 'Md Sabbir');
+INSERT OR IGNORE INTO profiles (user_id, full_name) VALUES ('u_wife', 'Suraiya');
+UPDATE profiles SET full_name='Md Sabbir' WHERE user_id='u_husband' AND full_name='';
+UPDATE profiles SET full_name='Suraiya' WHERE user_id='u_wife' AND full_name='';
