@@ -23,3 +23,6 @@ sha2 = "0.10"
 hex = "0.4"
 # console_error_panic_hook prints Rust panic messages in Wrangler logs.
 console_error_panic_hook = "0.1"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

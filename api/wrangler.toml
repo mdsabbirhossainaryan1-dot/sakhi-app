@@ -1,39 +1,24 @@
-# Cloudflare Worker name. You will see this name in Workers & Pages.
 name = "shakhi-api"
-# worker-build creates the JS shim and WASM file from Rust.
 main = "build/worker/shim.mjs"
-# Keep this date current enough for D1/R2 behavior.
 compatibility_date = "2026-06-23"
-# Enable workers.dev for first test; after custom domain works you can keep or disable it.
 workers_dev = true
 
-# This build command compiles Rust to Cloudflare Worker WASM.
-[build]
-command = "cargo install -q worker-build && worker-build --release"
-
-# === DOMAIN MARK ===
-# Main API domain: https://api.sabbirsuraiya.xyz
-# Line below connects this Worker with your API subdomain.
 routes = [
   { pattern = "api.sabbirsuraiya.xyz/*", zone_name = "sabbirsuraiya.xyz" }
 ]
 
-# === D1 MARK ===
-# Run: npx wrangler d1 create shakhi-db
-# Then replace 79fe7989-7315-47fe-8197-712934072cd4 with the database_id from Cloudflare.
+[build]
+command = "cargo install -q worker-build && worker-build --release"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "shakhi-db"
 database_id = "79fe7989-7315-47fe-8197-712934072cd4"
 
-# === R2 PUBLIC BUCKET MARK ===
-# Run: npx wrangler r2 bucket create shakhi-public
 [[r2_buckets]]
 binding = "PUBLIC_BUCKET"
 bucket_name = "shakhi-public"
 
-# === R2 PRIVATE BUCKET MARK ===
-# Run: npx wrangler r2 bucket create shakhi-private
 [[r2_buckets]]
 binding = "PRIVATE_BUCKET"
 bucket_name = "shakhi-private"

@@ -2,7 +2,7 @@ export type User = {
   id: string;
   email: string;
   name: string;
-  role: "husband" | "wife";
+  role: 'husband' | 'wife';
 };
 
 export type DashboardStats = {
@@ -12,6 +12,8 @@ export type DashboardStats = {
   this_month_complete: number;
   total_cancel_task: number;
   total_uncomplete: number;
+  my_success?: number;
+  partner_success?: number;
 };
 
 export type Task = {
@@ -22,8 +24,8 @@ export type Task = {
   assigned_name: string;
   title: string;
   description: string;
-  visibility: "private" | "public";
-  status: "pending" | "completion_requested" | "completed" | "cancelled";
+  visibility: 'private' | 'public';
+  status: 'pending' | 'completion_requested' | 'completed' | 'cancelled';
   cancelled_by: string;
   created_at: string;
   completed_at: string;
@@ -37,15 +39,12 @@ export type ChatMessage = {
   sender_name: string;
   message: string;
   created_at: string;
+  file_name: string;
+  file_type: string;
+  has_file: number;
 };
 
-export type NotificationItem = {
-  id: string;
-  task_id: string;
-  title: string;
-  body: string;
-  created_at: string;
-};
+export type NotificationItem = { id: string; task_id: string; title: string; body: string; created_at: string };
 
 export type Profile = {
   user_id: string;
@@ -63,21 +62,14 @@ export type Profile = {
   updated_at: string;
 };
 
-export type ProfileFile = {
-  id: string;
-  user_id: string;
-  file_name: string;
-  file_type: string;
-  file_url: string;
-  created_at: string;
-};
+export type ProfileFile = { id: string; user_id: string; file_name: string; file_type: string; file_url: string; created_at: string };
 
-export type ProfileEntry = {
+export type ProfileItem = {
   id: string;
   user_id: string;
   title: string;
-  entry_type: "text" | "image";
-  text_content: string;
+  item_type: 'text' | 'image' | 'file';
+  text_value: string;
   file_name: string;
   file_url: string;
   created_at: string;

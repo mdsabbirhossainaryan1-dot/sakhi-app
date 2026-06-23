@@ -1,0 +1,27 @@
+# Cloudflare Worker name.
+name = "shakhi-api"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-06-23"
+workers_dev = true
+
+# API custom domain route. This must stay top-level, not inside 
+routes = [
+  { pattern = "api.sabbirsuraiya.xyz/*", zone_name = "sabbirsuraiya.xyz" }
+]
+
+[build]
+[build]
+command = "cargo install -q worker-build && worker-build --release"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "shakhi-db"
+database_id = "79fe7989-7315-47fe-8197-712934072cd4"
+
+[[r2_buckets]]
+binding = "PUBLIC_BUCKET"
+bucket_name = "shakhi-public"
+
+[[r2_buckets]]
+binding = "PRIVATE_BUCKET"
+bucket_name = "shakhi-private"

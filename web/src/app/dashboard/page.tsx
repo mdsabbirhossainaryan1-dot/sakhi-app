@@ -1,86 +1,47 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import AddTaskModal from "../../components/AddTaskModal";
-import { apiFetch, getSavedUser } from "../../lib/api";
-import type { DashboardStats, User } from "../../lib/types";
-
-const emptyStats: DashboardStats = {
-  total_task: 0,
-  total_complete: 0,
-  this_month_task: 0,
-  this_month_complete: 0,
-  total_cancel_task: 0,
-  total_uncomplete: 0,
-};
+import { useEffect, useState } from 'react';
+import Nav from '../../components/Nav';
+import AddTaskModal from '../../components/AddTaskModal';
+import TaskCard from '../../components/TaskCard';
+import { apiFetch, getSavedUser } from '../../lib/api';
+import type { DashboardStats, Task, User } from '../../lib/types';
 
 export default function DashboardPage() {
-  const [user, setUser] = useState<User | null>(null);
-  const [stats, setStats] = useState<DashboardStats>(emptyStats);
-  const [open, setOpen] = useState(false);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [showAdd, setShowAdd] = useState(false);
+  const user = getSavedUser<User>();
 
   async function load() {
-    const u = getSavedUser<User>();
-    if (!u) {
-      window.location.href = "/login";
-      return;
-    }
-    setUser(u);
-    const data = await apiFetch<{ stats: DashboardStats }>("/dashboard");
-    setStats(data.stats || emptyStats);
+    const data = await apiFetch<any>('/dashboard');
+    setStats(data.stats);
+    setTasks(data.latest_tasks || []);
   }
 
-  useEffect(() => { load().catch(() => (window.location.href = "/login")); }, []);
-
-  if (!user) {
-    return <main className="app-shell"><div className="empty-card"><h1>Loading...</h1></div></main>;
-  }
-
-  const cards = [
-    ["Total Task", stats.total_task, "blue", "/tasks?filter=assigned"],
-    ["Complete Task", stats.total_complete, "green", "/tasks?filter=completed"],
-    ["This Month Task", stats.this_month_task, "purple", "/tasks?filter=this_month"],
-    ["This Month Complete", stats.this_month_complete, "green", "/tasks?filter=month_completed"],
-    ["Cancel Task", stats.total_cancel_task, "red", "/tasks?filter=cancelled"],
-    ["Uncomplete Task", stats.total_uncomplete, "yellow", "/tasks?filter=uncomplete"],
-  ];
+  useEffect(() => { load().catch(() => (window.location.href = '/login')); }, []);
+  const go = (filter: string) => { window.location.href = `/tasks?filter=${filter}`; };
 
   return (
-    <main className="app-shell">
-      <header className="dash-hero">
-        <div>
-          <p>Welcome back</p>
-          <h1>{user.name}</h1>
-          <small>{user.role === "husband" ? "Madam Wife Suraiya" : "Mr Husband Md Sabbir"}</small>
-        </div>
-        <div className="hero-actions">
-          <Link href="/notifications" className="round-btn">🔔</Link>
-          <Link href="/profile" className="round-btn">👤</Link>
-        </div>
-      </header>
-
-      <Link href="/chat" className="chat-banner">
-        <span>💬</span>
-        <div><b>Chat</b><p>Partner-er sathe message korte ekhane click koro</p></div>
-      </Link>
-
-      <section className="dash-grid">
-        {cards.map(([title, value, color, href]) => (
-          <Link href={String(href)} className={`dash-card ${color}`} key={String(title)}>
-            <span>{title}</span><strong>{value}</strong>
-          </Link>
-        ))}
+    <main className="container phoneContainer">
+      <Nav />
+      <div className="titleRow"><div><h1>Dashboard</h1><p className="muted">Welcome {user?.name}</p></div><button className="btn" onClick={() => setShowAdd(true)}>+ Add Task</button></div>
+      <section className="grid smartGrid">
+        <div className="card chatWide animateUp"><div><h2>Chat</h2><p className="muted">Private polling chat with image support.</p></div><a className="btn" href="/chat">Open Chat</a></div>
+        <button className="stat blue" onClick={() => go('assigned')}>My Task<b>{stats?.total_task ?? 0}</b></button>
+        <button className="stat green" onClick={() => go('completed')}>Complete<b>{stats?.total_complete ?? 0}</b></button>
+        <button className="stat yellow" onClick={() => go('uncomplete')}>Uncomplete<b>{stats?.total_uncomplete ?? 0}</b></button>
+        <button className="stat red" onClick={() => go('cancelled')}>Cancel<b>{stats?.total_cancel_task ?? 0}</b></button>
+        <button className="stat blue" onClick={() => go('assigned')}>This Month<b>{stats?.this_month_task ?? 0}</b></button>
+        <button className="stat green" onClick={() => go('completed')}>Month Complete<b>{stats?.this_month_complete ?? 0}</b></button>
+        <div className="stat purple">My Success<b>{stats?.my_success ?? 0}%</b></div>
+        <div className="stat pink">Partner Success<b>{stats?.partner_success ?? 0}%</b></div>
       </section>
-
-      <section className="quick-actions">
-        <Link href="/tasks" className="soft-action">📋 All Tasks</Link>
-        <Link href="/chat" className="soft-action">💬 Chat</Link>
-        <Link href="/profile" className="soft-action">🩺 Profile</Link>
+      <section className="card animateUp" style={{ marginTop: 18 }}>
+        <h2>Latest Task</h2>
+        <div className="taskList">{tasks.length ? tasks.map(t => <TaskCard key={t.id} task={t} onChange={load} />) : <p className="emptyText">এখনো task নাই</p>}</div>
       </section>
-
-      <button className="floating-add" onClick={() => setOpen(true)}>＋</button>
-      {open ? <AddTaskModal user={user} onClose={() => setOpen(false)} onSaved={load} /> : null}
+      {showAdd ? <AddTaskModal onClose={() => setShowAdd(false)} onDone={load} /> : null}
     </main>
   );
 }
