@@ -27,3 +27,10 @@ Cargo.lock
 Thumbs.db
 .vscode/
 .idea/
+
+# local only
+.env.local
+web/.env.local
+.wrangler/
+build/
+.next/
